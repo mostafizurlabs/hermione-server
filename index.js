@@ -150,10 +150,14 @@ app.post("/events", verifyToken, async (req, res) => {
   });
 });
 
-// Get All Events
+// Get All Upcoming Events
 app.get("/events", async (req, res) => {
+  const today = new Date().toISOString().slice(0, 10);
+
   const result = await eventsCollection
-    .find()
+    .find({
+      eventDate: { $gt: today },
+    })
     .sort({ eventDate: 1 })
     .toArray();
 
