@@ -9,13 +9,12 @@ const PORT = Number(process.env.PORT) || 5000;
 
 const app = express();
 
-const allowedOrigins = [
-  process.env.FRONTEND_URI,
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-].filter(Boolean);
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URI,
+  })
+);
 
-app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // MongoDB Connection
@@ -143,7 +142,6 @@ app.post("/events", verifyToken, async (req, res) => {
       location: req.body.location?.trim(),
       eventDate: req.body.eventDate,
       userEmail: req.user.email,
-      createdAt: new Date(),
     };
 
     const error = validateEvent(eventData);
@@ -160,7 +158,9 @@ app.post("/events", verifyToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Create Event Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -177,7 +177,9 @@ app.get("/events", async (req, res) => {
     res.send(result);
   } catch (error) {
     console.error("Get Events Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -186,19 +188,18 @@ app.get("/events/upcoming", async (req, res) => {
   try {
     const today = new Date().toISOString().slice(0, 10);
 
-    const requestedLimit = Number(req.query.limit) || 6;
-    const limit = Math.min(Math.max(requestedLimit, 1), 50);
-
     const result = await eventsCollection
       .find({ eventDate: { $gt: today } })
       .sort({ eventDate: 1 })
-      .limit(limit)
+      .limit(6)
       .toArray();
 
     res.send(result);
   } catch (error) {
     console.error("Upcoming Events Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -213,7 +214,9 @@ app.get("/my-events", verifyToken, async (req, res) => {
     res.send(result);
   } catch (error) {
     console.error("My Events Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -223,7 +226,9 @@ app.get("/events/:id", async (req, res) => {
     const { id } = req.params;
 
     if (!ObjectId.isValid(id)) {
-      return res.status(400).send({ message: "Invalid event ID" });
+      return res.status(400).send({
+        message: "Invalid event ID",
+      });
     }
 
     const result = await eventsCollection.findOne({
@@ -231,13 +236,17 @@ app.get("/events/:id", async (req, res) => {
     });
 
     if (!result) {
-      return res.status(404).send({ message: "Event not found" });
+      return res.status(404).send({
+        message: "Event not found",
+      });
     }
 
     res.send(result);
   } catch (error) {
     console.error("Get Single Event Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -247,7 +256,9 @@ app.put("/events/:id", verifyToken, async (req, res) => {
     const { id } = req.params;
 
     if (!ObjectId.isValid(id)) {
-      return res.status(400).send({ message: "Invalid event ID" });
+      return res.status(400).send({
+        message: "Invalid event ID",
+      });
     }
 
     const existingEvent = await eventsCollection.findOne({
@@ -255,7 +266,9 @@ app.put("/events/:id", verifyToken, async (req, res) => {
     });
 
     if (!existingEvent) {
-      return res.status(404).send({ message: "Event not found" });
+      return res.status(404).send({
+        message: "Event not found",
+      });
     }
 
     if (existingEvent.userEmail !== req.user.email) {
@@ -276,26 +289,14 @@ app.put("/events/:id", verifyToken, async (req, res) => {
     const error = validateEvent(updatedData);
 
     if (error) {
-      return res.status(400).send({ message: error });
+      return res.status(400).send({
+        message: error,
+      });
     }
 
     const result = await eventsCollection.updateOne(
       { _id: new ObjectId(id) },
       { $set: updatedData }
-    );
-
-    await joinedEventsCollection.updateMany(
-      { eventId: id },
-      {
-        $set: {
-          title: updatedData.title,
-          description: updatedData.description,
-          eventType: updatedData.eventType,
-          thumbnail: updatedData.thumbnail,
-          location: updatedData.location,
-          eventDate: updatedData.eventDate,
-        },
-      }
     );
 
     res.send({
@@ -304,7 +305,9 @@ app.put("/events/:id", verifyToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Update Event Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -314,7 +317,9 @@ app.delete("/events/:id", verifyToken, async (req, res) => {
     const { id } = req.params;
 
     if (!ObjectId.isValid(id)) {
-      return res.status(400).send({ message: "Invalid event ID" });
+      return res.status(400).send({
+        message: "Invalid event ID",
+      });
     }
 
     const existingEvent = await eventsCollection.findOne({
@@ -322,7 +327,9 @@ app.delete("/events/:id", verifyToken, async (req, res) => {
     });
 
     if (!existingEvent) {
-      return res.status(404).send({ message: "Event not found" });
+      return res.status(404).send({
+        message: "Event not found",
+      });
     }
 
     if (existingEvent.userEmail !== req.user.email) {
@@ -335,15 +342,15 @@ app.delete("/events/:id", verifyToken, async (req, res) => {
       _id: new ObjectId(id),
     });
 
-    await joinedEventsCollection.deleteMany({ eventId: id });
-
     res.send({
       message: "Event deleted successfully",
       result,
     });
   } catch (error) {
     console.error("Delete Event Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -353,7 +360,9 @@ app.post("/joined-events", verifyToken, async (req, res) => {
     const { eventId } = req.body;
 
     if (!eventId || !ObjectId.isValid(eventId)) {
-      return res.status(400).send({ message: "Invalid event ID" });
+      return res.status(400).send({
+        message: "Invalid event ID",
+      });
     }
 
     const event = await eventsCollection.findOne({
@@ -361,7 +370,9 @@ app.post("/joined-events", verifyToken, async (req, res) => {
     });
 
     if (!event) {
-      return res.status(404).send({ message: "Event not found" });
+      return res.status(404).send({
+        message: "Event not found",
+      });
     }
 
     if (!isFutureDate(event.eventDate)) {
@@ -370,19 +381,8 @@ app.post("/joined-events", verifyToken, async (req, res) => {
       });
     }
 
-    const existingJoin = await joinedEventsCollection.findOne({
-      eventId: eventId,
-      userEmail: req.user.email,
-    });
-
-    if (existingJoin) {
-      return res.status(409).send({
-        message: "You have already joined this event",
-      });
-    }
-
     const joinedData = {
-      eventId: eventId,
+      eventId,
       title: event.title,
       description: event.description,
       eventType: event.eventType,
@@ -390,7 +390,6 @@ app.post("/joined-events", verifyToken, async (req, res) => {
       location: event.location,
       eventDate: event.eventDate,
       userEmail: req.user.email,
-      joinedAt: new Date(),
     };
 
     const result = await joinedEventsCollection.insertOne(joinedData);
@@ -401,7 +400,9 @@ app.post("/joined-events", verifyToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Join Event Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
@@ -416,7 +417,9 @@ app.get("/joined-events", verifyToken, async (req, res) => {
     res.send(result);
   } catch (error) {
     console.error("Get Joined Events Error:", error);
-    res.status(500).send({ message: "Internal server error" });
+    res.status(500).send({
+      message: "Internal server error",
+    });
   }
 });
 
